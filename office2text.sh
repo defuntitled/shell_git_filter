@@ -62,18 +62,28 @@ case "$file_type" in
         fi
         ;;
     *)
-        # LibreOffice как универсальный конвертер
-        if command_exists soffice; then
-            temp_dir=$(mktemp -d)
-            soffice --headless --convert-to txt:Text --outdir "$temp_dir" "$input_file" >/dev/null 2>&1
-            if [ -f "$temp_dir"/*.txt ]; then
-                cat "$temp_dir"/*.txt
+    # Попробуем LibreOffice как универсальный конвертер
+    if command_exists soffice; then
+        temp_dir=$(mktemp -d)
+        temp_output="$temp_dir/$(basename "$input_file" | sed 's/\.[^.]*$//').txt"
+        
+        if soffice --headless --convert-to txt:Text --outdir "$temp_dir" "$input_file" >/dev/null 2>&1; then
+            if [ -f "$temp_output" ]; then
+                cat "$temp_output"
                 rm -rf "$temp_dir"
                 exit 0
+            else
+                converted_file=$(find "$temp_dir" -name '*.txt' -type f -print -quit)
+                if [ -f "$converted_file" ]; then
+                    cat "$converted_file"
+                    rm -rf "$temp_dir"
+                    exit 0
+                fi
             fi
-            rm -rf "$temp_dir"
         fi
-        ;;
+        rm -rf "$temp_dir"
+    fi
+    ;;
 esac
 
 if command_exists strings; then
